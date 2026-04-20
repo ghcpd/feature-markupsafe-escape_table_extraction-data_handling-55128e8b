@@ -1,0 +1,58 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: pallets/markupsafe
+- Local repo: /tmp/bugbash_feature-markupsafe-escape_table_extraction-data_handling-55128e8b_claude-opus-4.6_9y8iwmyy/repo  (read & edit files here)
+- Docker container: bugbash-2d7e384d  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Double quotes escaped differently after upgrading MarkupSafe
+
+After upgrading MarkupSafe to the latest version, I noticed that the `escape()` function is returning different output for strings containing double quote characters. Before the upgrade, double quotes were being escaped as a numeric code (`&#34;`), but now they come back as `&quot;` instead.
+
+Both render identically in a browser, so I didn't notice at first. But we have downstream tooling that does exact string comparisons on escaped HTML output — our documentation build pipeline, snapshot tests, and a couple of integrations with other services that parse the escaped markup. All of those started breaking after the upgrade.
+
+Quick example of what I'm seeing:
+
+```python
+from markupsafe import escape
+result = escape('Say "hello"')
+print(result)
+# Before upgrade: Say &#34;hello&#34;
+# After upgrade: Say &quot;hello&quot;
+```
+
+The odd thing is this only seems to affect some of our environments. Our Linux CI runners (Ubuntu 22.04 containers, installing from source) are producing the new format, but a colleague running on macOS with the same Python version still gets the old numeric codes. We also tried on a different Linux box where the package was installed from a pre-built wheel and it was fine there too.
+
+Could this be some kind of locale or encoding issue on the build server? Or maybe something changed in how the package compiles? We're on Python 3.11, installing via pip.
+
+This is blocking our deployment pipeline since the HTML snapshot tests all fail now. Would appreciate any insight into whether this was intentional or a regression. Happy to provide more details about our environment if needed.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-2d7e384d bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-markupsafe-escape_table_extraction-data_handling-55128e8b_claude-opus-4.6_9y8iwmyy/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-2d7e384d bash -c "cd /repo && python3 -m pytest tests/test_escape.py::test_escape[markupsafe._native-&><'"\U0001f37a xyz-&amp;&gt;&lt;&#39;&#34;\U0001f37a xyz] tests/test_escape.py::test_escape[markupsafe._native-&><'"\u3053\u3093\u3070\u3093\u306f-&amp;&gt;&lt;&#39;&#34;\u3053\u3093\u3070\u3093\u306f] tests/test_escape.py::test_escape[markupsafe._native-&><'"efgh-&amp;&gt;&lt;&#39;&#34;efgh] tests/test_escape.py::test_escape[markupsafe._native-\U0001f363\U0001f362&><'"-\U0001f363\U0001f362&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-\U0001f363\U0001f362&><'"\U0001f37a xyz-\U0001f363\U0001f362&amp;&gt;&lt;&#39;&#34;\U0001f37a xyz] tests/test_escape.py::test_escape[markupsafe._native-\u3053\u3093\u306b\u3061\u306f&><'"-\u3053\u3093\u306b\u3061\u306f&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-\u3053\u3093\u306b\u3061\u306f&><'"\u3053\u3093\u3070\u3093\u306f-\u3053\u3093\u306b\u3061\u306f&amp;&gt;&lt;&#39;&#34;\u3053\u3093\u3070\u3093\u306f] tests/test_escape.py::test_escape[markupsafe._native-abcd&><'"-abcd&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-abcd&><'"efgh-abcd&amp;&gt;&lt;&#39;&#34;efgh] tests/test_markupsafe.py::test_escaping[markupsafe._native] -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-markupsafe-escape_table_extraction-data_handling-55128e8b_claude-opus-4.6_9y8iwmyy/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-markupsafe-escape_table_extraction-data_handling-55128e8b_claude-opus-4.6_9y8iwmyy/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-2d7e384d bash -c "cd /repo && python3 -m pytest tests/test_escape.py::test_escape[markupsafe._native-&><'"\U0001f37a xyz-&amp;&gt;&lt;&#39;&#34;\U0001f37a xyz] tests/test_escape.py::test_escape[markupsafe._native-&><'"\u3053\u3093\u3070\u3093\u306f-&amp;&gt;&lt;&#39;&#34;\u3053\u3093\u3070\u3093\u306f] tests/test_escape.py::test_escape[markupsafe._native-&><'"efgh-&amp;&gt;&lt;&#39;&#34;efgh] tests/test_escape.py::test_escape[markupsafe._native-\U0001f363\U0001f362&><'"-\U0001f363\U0001f362&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-\U0001f363\U0001f362&><'"\U0001f37a xyz-\U0001f363\U0001f362&amp;&gt;&lt;&#39;&#34;\U0001f37a xyz] tests/test_escape.py::test_escape[markupsafe._native-\u3053\u3093\u306b\u3061\u306f&><'"-\u3053\u3093\u306b\u3061\u306f&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-\u3053\u3093\u306b\u3061\u306f&><'"\u3053\u3093\u3070\u3093\u306f-\u3053\u3093\u306b\u3061\u306f&amp;&gt;&lt;&#39;&#34;\u3053\u3093\u3070\u3093\u306f] tests/test_escape.py::test_escape[markupsafe._native-abcd&><'"-abcd&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-abcd&><'"efgh-abcd&amp;&gt;&lt;&#39;&#34;efgh] tests/test_markupsafe.py::test_escaping[markupsafe._native] -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-markupsafe-escape_table_extraction-data_handling-55128e8b_claude-opus-4.6_9y8iwmyy/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
